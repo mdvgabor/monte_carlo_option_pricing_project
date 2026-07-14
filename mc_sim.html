@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monte Carlo derivatives pricing report</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --ink: #111827;
+      --muted: #5b6472;
+      --line: #d9e1ec;
+      --blue: #2563eb;
+      --green: #059669;
+      --navy: #172554;
+      --amber: #b45309;
+      --soft-blue: #eaf1ff;
+      --soft-green: #e8f7f1;
+      --shadow: 0 18px 42px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+
+    a {
+      color: var(--blue);
+    }
+
+    .page {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 36px 22px 56px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 24px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.75);
+      border-radius: 999px;
+      padding: 7px 11px;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    header {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 34px;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(30px, 5vw, 54px);
+      line-height: 1.02;
+      letter-spacing: 0;
+      color: var(--navy);
+      max-width: 820px;
+    }
+
+    .lead {
+      max-width: 820px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 18px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 28px;
+    }
+
+    .meta {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fbfdff;
+    }
+
+    .meta span,
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 4px;
+    }
+
+    .meta strong {
+      font-size: 16px;
+      color: var(--ink);
+    }
+
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
+      padding: 28px;
+      margin: 22px 0;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      color: var(--navy);
+      font-size: 25px;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      color: var(--ink);
+      font-size: 17px;
+    }
+
+    .section-intro {
+      max-width: 860px;
+      color: var(--muted);
+      margin: 0 0 20px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 26px;
+      line-height: 1.15;
+      color: var(--navy);
+      white-space: nowrap;
+    }
+
+    .metric small {
+      display: block;
+      color: var(--muted);
+      margin-top: 7px;
+    }
+
+    .metric.good {
+      background: linear-gradient(180deg, #ffffff 0%, var(--soft-green) 100%);
+    }
+
+    .metric.info {
+      background: linear-gradient(180deg, #ffffff 0%, var(--soft-blue) 100%);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .plot {
+      margin: 18px 0 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .plot img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .caption {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 9px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    th,
+    td {
+      padding: 12px 13px;
+      border-bottom: 1px solid var(--line);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+
+    th {
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 700;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .callout {
+      border-left: 4px solid var(--green);
+      background: #f1fbf6;
+      padding: 14px 16px;
+      border-radius: 8px;
+      color: #174536;
+    }
+
+    .method-grid,
+    .risk-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .method,
+    .risk {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 16px;
+      background: #fbfdff;
+    }
+
+    .risk strong {
+      display: block;
+      font-size: 24px;
+      color: var(--navy);
+      margin-top: 8px;
+    }
+
+    ul {
+      margin: 12px 0 0;
+      padding-left: 20px;
+      color: var(--muted);
+    }
+
+    li {
+      margin: 7px 0;
+    }
+
+    code {
+      background: #eef2f7;
+      border: 1px solid #dde5ef;
+      border-radius: 5px;
+      padding: 2px 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 0.92em;
+    }
+
+    .footer {
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+      margin-top: 28px;
+    }
+
+    @media (max-width: 900px) {
+      .meta-grid,
+      .metrics,
+      .method-grid,
+      .risk-grid,
+      .two-col {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page {
+        padding: 20px 14px 36px;
+      }
+
+      header,
+      section {
+        padding: 20px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .meta-grid,
+      .metrics,
+      .method-grid,
+      .risk-grid,
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+
+      th,
+      td {
+        white-space: normal;
+      }
+
+      .metric strong {
+        white-space: normal;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <div class="topbar">
+      <div class="badge"><span class="dot"></span> Monte Carlo simulation report</div>
+      <div>European call option · GBM model · Black-Scholes benchmark</div>
+    </div>
+
+    <header>
+      <h1>Monte Carlo derivatives pricing and risk report</h1>
+      <p class="lead">
+        A compact pricing workflow for a European call option, including analytical validation,
+        Monte Carlo estimator diagnostics, variance reduction, Greeks and scenario analysis.
+      </p>
+
+      <div class="meta-grid">
+        <div class="meta"><span>Spot</span><strong>100.00</strong></div>
+        <div class="meta"><span>Strike</span><strong>100.00</strong></div>
+        <div class="meta"><span>Rate</span><strong>4.50%</strong></div>
+        <div class="meta"><span>Dividend yield</span><strong>1.00%</strong></div>
+        <div class="meta"><span>Volatility</span><strong>22.00%</strong></div>
+        <div class="meta"><span>Maturity</span><strong>1.00y</strong></div>
+      </div>
+    </header>
+
+    <section>
+      <h2>Main result</h2>
+      <p class="section-intro">
+        The control variate estimator has the lowest standard error among the tested Monte Carlo methods.
+        The Monte Carlo price is close to the Black-Scholes benchmark, with the remaining difference
+        explained by simulation error.
+      </p>
+
+      <div class="metrics">
+        <div class="metric info">
+          <span>Black-Scholes benchmark</span>
+          <strong>10.332574</strong>
+          <small>Analytical reference price</small>
+        </div>
+        <div class="metric good">
+          <span>Best Monte Carlo price</span>
+          <strong>10.319076</strong>
+          <small>Control variate estimator</small>
+        </div>
+        <div class="metric">
+          <span>Standard error</span>
+          <strong>0.012550</strong>
+          <small>Lowest among tested estimators</small>
+        </div>
+        <div class="metric">
+          <span>Absolute error</span>
+          <strong>0.013498</strong>
+          <small>Against Black-Scholes</small>
+        </div>
+      </div>
+
+      <figure class="plot">
+        <img src="./assets/pricing_comparison.png" alt="Pricing comparison and estimator uncertainty">
+      </figure>
+      <p class="caption">
+        The left chart compares Monte Carlo prices with the analytical benchmark. The right chart compares estimator uncertainty.
+      </p>
+    </section>
+
+    <section>
+      <h2>Pricing methods</h2>
+      <div class="two-col">
+        <div>
+          <p class="section-intro">
+            The option is priced from simulated risk-neutral terminal stock prices. For each simulated terminal price,
+            the payoff is discounted back to today and averaged across paths.
+          </p>
+
+          <div class="method-grid">
+            <div class="method">
+              <h3>Plain Monte Carlo</h3>
+              <p>Samples terminal prices directly from the risk-neutral GBM distribution and averages discounted payoffs.</p>
+            </div>
+            <div class="method">
+              <h3>Antithetic variates</h3>
+              <p>Pairs each random shock with its negative counterpart to reduce sampling noise.</p>
+            </div>
+            <div class="method">
+              <h3>Control variate</h3>
+              <p>Uses the discounted stock price, whose expectation is known, to adjust the option payoff estimate.</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <table>
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Price</th>
+                <th>Std. error</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Plain MC</td>
+                <td>10.333156</td>
+                <td>0.031163</td>
+              </tr>
+              <tr>
+                <td>Antithetic</td>
+                <td>10.316521</td>
+                <td>0.031185</td>
+              </tr>
+              <tr>
+                <td>Control variate</td>
+                <td>10.319076</td>
+                <td>0.012550</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="caption">All estimates use 250,000 simulated paths.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Risk-neutral terminal distribution</h2>
+      <p class="section-intro">
+        The distribution below shows the simulated terminal stock prices at maturity. The strike and mean terminal price
+        are marked to connect the distribution to the call option payoff.
+      </p>
+      <figure class="plot">
+        <img src="./assets/terminal_distribution.png" alt="Risk-neutral terminal stock price distribution">
+      </figure>
+    </section>
+
+    <section>
+      <h2>Convergence</h2>
+      <p class="section-intro">
+        Monte Carlo estimates become more stable as the path count increases. The confidence interval narrows at the
+        expected square-root rate, while the estimate stays close to the analytical benchmark.
+      </p>
+      <figure class="plot">
+        <img src="./assets/convergence.png" alt="Monte Carlo convergence plot">
+      </figure>
+    </section>
+
+    <section>
+      <h2>Risk sensitivities</h2>
+      <p class="section-intro">
+        Greeks are estimated with central finite differences using the same pricing engine. These values translate the
+        pricing model into first-order risk measures.
+      </p>
+
+      <div class="risk-grid">
+        <div class="risk">
+          <span>Delta</span>
+          <strong>0.600578</strong>
+          <p>A one-unit increase in spot raises the option value by roughly 0.60.</p>
+        </div>
+        <div class="risk">
+          <span>Vega per 1 vol point</span>
+          <strong>0.380068</strong>
+          <p>A one percentage point volatility increase raises the option value by roughly 0.38.</p>
+        </div>
+        <div class="risk">
+          <span>Rho per 1bp</span>
+          <strong>0.004975</strong>
+          <p>A one basis point increase in the risk-free rate raises the option value by roughly 0.005.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Scenario analysis</h2>
+      <p class="section-intro">
+        The heatmap shows the option price under spot and volatility shocks. The call value rises as the underlying
+        increases, and it also benefits from higher volatility.
+      </p>
+      <figure class="plot">
+        <img src="./assets/scenario_heatmap.png" alt="Scenario price heatmap">
+      </figure>
+    </section>
+
+    <section>
+      <h2>Limitations and model risk</h2>
+      <div class="callout">
+        The implementation uses a simple baseline model. The results are useful for explaining the pricing workflow,
+        but the assumptions should be checked before applying the model to real market data.
+      </div>
+      <ul>
+        <li>The underlying follows geometric Brownian motion with constant volatility.</li>
+        <li>The model prices European exercise only.</li>
+        <li>Volatility, rate and dividend yield are input assumptions, not calibrated from market data.</li>
+        <li>Rates and dividends are flat over the option lifetime.</li>
+        <li>Monte Carlo prices have sampling error, reported through confidence intervals.</li>
+        <li>Greeks are estimated with finite differences and can depend on bump size.</li>
+        <li>The setup is single-asset and does not include correlation or multi-factor risk.</li>
+        <li>Transaction costs, liquidity and market impact are outside the model.</li>
+      </ul>
+    </section>
+
+    <p class="footer">
+      Source notebook: <code>mc_sim.ipynb</code> · Assets: <code>assets/</code>
+    </p>
+  </main>
+</body>
+</html>
