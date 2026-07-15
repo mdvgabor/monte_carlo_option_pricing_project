@@ -401,6 +401,11 @@
           <strong>0.013498</strong>
           <small>Against Black-Scholes</small>
         </div>
+        <div class="metric">
+          <span>Put-call parity residual</span>
+          <strong>0.000000</strong>
+          <small>Monte Carlo control variate</small>
+        </div>
       </div>
 
       <figure class="plot">
@@ -466,6 +471,48 @@
           <p class="caption">All estimates use 250,000 simulated paths.</p>
         </div>
       </div>
+    </section>
+
+    <section>
+      <h2>Put-call parity check</h2>
+      <p class="section-intro">
+        European call and put prices with the same strike and maturity should satisfy
+        <code>C + K e^{-rT} = P + S0 e^{-qT}</code>. This check is included as a financial consistency test in addition to the Black-Scholes benchmark.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Call</th>
+            <th>Put</th>
+            <th>Left side</th>
+            <th>Right side</th>
+            <th>Residual</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Black-Scholes</td>
+            <td>10.332574</td>
+            <td>6.927339</td>
+            <td>105.932322</td>
+            <td>105.932322</td>
+            <td>0.000000</td>
+          </tr>
+          <tr>
+            <td>Monte Carlo control variate</td>
+            <td>10.319076</td>
+            <td>6.913840</td>
+            <td>105.918824</td>
+            <td>105.918824</td>
+            <td>0.000000</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="caption">
+        The residual is effectively zero in this setup because the call and put are evaluated with matched model inputs and the same simulated paths.
+      </p>
     </section>
 
     <section>
